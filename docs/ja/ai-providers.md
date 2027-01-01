@@ -5,7 +5,7 @@ Next AI Draw.io を自分でホストする場合は、環境変数で AI プロ
 ## はじめる
 
 1. `env.example` を `.env.local` にコピーします。
-2. 選んだプロバイダーの API キーを設定します。
+2. 選んだプロバイダーの API キーを設定します。テンプレートには `AI_PROVIDER=bedrock` の行があります。ほかのプロバイダーを使う場合は、この行をそのプロバイダーの名前に書き換えるか、行を削除してサーバーにキーから自動検出させます。
 3. `AI_MODEL` に使いたいモデルを設定します。
 4. `npm run dev` を実行します。
 
@@ -230,21 +230,6 @@ AI_MODEL=deepseek/deepseek-v4-pro
 NOVITA_BASE_URL=https://your-custom-endpoint
 ```
 
-### Atlas Cloud
-
-```bash
-ATLASCLOUD_API_KEY=your_api_key
-AI_MODEL=your_model_id
-```
-
-アプリには Atlas Cloud のモデル一覧が組み込まれていません。設定の「モデル」タブでキーを入力すると、アプリが Atlas Cloud からモデル一覧を読み込みます。
-
-必要に応じて、カスタムエンドポイントを設定できます。設定しない場合は `https://api.atlascloud.ai/v1` が使われます。
-
-```bash
-ATLASCLOUD_BASE_URL=https://your-custom-endpoint
-```
-
 ### Qiniu（Qiniu Cloud）
 
 ```bash
@@ -297,7 +282,10 @@ API キーは [Vercel AI Gateway のダッシュボード](https://vercel.com/ai
 
 ### Amazon Bedrock
 
+Bedrock は AWS の認証情報でサインインします。検出できる API キーがないので、サーバーはこのプロバイダーを自動では選べません。`AI_PROVIDER` を設定してください。
+
 ```bash
+AI_PROVIDER=bedrock
 AWS_REGION=us-west-2
 AWS_ACCESS_KEY_ID=your_access_key_id
 AWS_SECRET_ACCESS_KEY=your_secret_access_key
@@ -347,7 +335,7 @@ AI_MODEL=your-deployment-name
 
 ```bash
 AZURE_REASONING_EFFORT=low      # 任意: low, medium, high
-AZURE_REASONING_SUMMARY=detailed  # 任意: none, brief, detailed
+AZURE_REASONING_SUMMARY=detailed  # 任意: auto, concise, detailed
 ```
 
 ### EdgeOne Pages（Tencent Cloud）
@@ -399,14 +387,14 @@ CUSTOM_BASE_URL=http://127.0.0.1:8000/v1
 AI_MODEL=your_model_id
 ```
 
-## サーバーがプロバイダーを選ぶしくみ
+## サーバーがプロバイダーを選ぶ仕組み
 
 1 つのプロバイダーの API キーだけを設定した場合は、サーバーがそのプロバイダーを自動的に検出して使います。`AI_PROVIDER` を設定する必要はありません。
 
 複数のプロバイダーの API キーを設定した場合は、`AI_PROVIDER` を設定する必要があります。
 
 ```bash
-AI_PROVIDER=google  # または: openai, anthropic, google, vertexai, azure, bedrock, ollama, openrouter, aihubmix, deepseek, siliconflow, sglang, gateway, edgeone, doubao, modelscope, glm, qwen, qiniu, kimi, minimax, novita, mimo, atlascloud, custom
+AI_PROVIDER=google  # または: openai, anthropic, google, vertexai, azure, bedrock, ollama, openrouter, aihubmix, deepseek, siliconflow, sglang, gateway, edgeone, doubao, modelscope, glm, qwen, qiniu, kimi, minimax, novita, mimo, custom
 ```
 
 ## 全ユーザーに複数のモデルを提供する
@@ -539,4 +527,4 @@ TEMPERATURE=0  # より決定論的な出力（ダイアグラムに推奨）
 3. `docs/en`、`docs/cn`、`docs/tw`、`docs/ja` のこのページに、それぞれセクションを追加します。
 4. `tests/unit/provider-matrix.test.ts` の先頭にある 2 つのリスト（`MATRIX_PROVIDERS` と `MATRIX_MODEL_IDS`）に追加します。次に `npx vitest run tests/unit/provider-matrix.test.ts -u` で動作のスナップショットを作り直します。新しく増える行はこのプロバイダーのものです。既存の行は変わってはいけません。
 5. `tests/unit/providers.test.ts` にも追加します。このファイルには、プロバイダー選択のグループと、サーバーの動作を変えるプロバイダーの集合（自動検出、system メッセージが 1 つだけ）が書き出されています。
-6. 3 つの README のプロバイダー数と、このページの `AI_PROVIDER` の選択肢一覧を更新します。
+6. 4 つの README のプロバイダー数と、このページの `AI_PROVIDER` の選択肢一覧を更新します。

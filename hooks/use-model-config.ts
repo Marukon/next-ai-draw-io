@@ -18,24 +18,41 @@ import {
     type ProviderConfig,
     type ProviderName,
 } from "@/lib/types/model-config"
+import { noteAction } from "@/lib/user-actions"
 
-const isKnownProvider = (p: { provider: string }) =>
-    Object.hasOwn(PROVIDERS, p.provider)
+// A provider of a known type that holds a list of models
+const isKnownProvider = (p: { provider: string; models?: unknown }) =>
+    Object.hasOwn(PROVIDERS, p.provider) && Array.isArray(p.models)
+
+/** The stored providers. Atlas Cloud left the provider list on 2026-12-25:
+ * a saved entry goes on as an OpenAI-compatible provider with its address. */
+function readProviders(config: MultiModelConfig): ProviderConfig[] {
+    return config.providers.map((p) =>
+        (p.provider as string) === "atlascloud"
+            ? {
+                  ...p,
+                  provider: "custom",
+                  name: p.name || "Atlas Cloud",
+                  baseUrl: p.baseUrl || "https://api.atlascloud.ai/v1",
+              }
+            : p,
+    )
+}
 
 /**
- * The stored config without providers this version does not know (saved
- * by another version, or edited by hand): they would break every list of
- * models. They stay in storage (saveConfig keeps them). Throws on bad JSON.
+ * The stored config without providers this version does not know or
+ * cannot read (saved by another version, or edited by hand): they would
+ * break every list of models, and the page with them on every load. They
+ * stay in storage (saveConfig keeps them). Throws on bad JSON.
  */
 function parseStoredConfig(stored: string): MultiModelConfig {
     const config = JSON.parse(stored) as MultiModelConfig
-    const known = config.providers.filter(isKnownProvider)
-    if (known.length < config.providers.length) {
+    const providers = readProviders(config)
+    const known = providers.filter(isKnownProvider)
+    if (known.length < providers.length) {
         console.warn(
             "Skipped saved providers this version does not know:",
-            config.providers
-                .filter((p) => !isKnownProvider(p))
-                .map((p) => p.provider),
+            providers.filter((p) => !isKnownProvider(p)).map((p) => p.provider),
         )
     }
     return { ...config, providers: known }
@@ -67,7 +84,7 @@ function saveConfig(config: MultiModelConfig): void {
     try {
         const stored = localStorage.getItem(STORAGE_KEYS.modelConfigs)
         if (stored) {
-            unknown = (JSON.parse(stored) as MultiModelConfig).providers.filter(
+            unknown = readProviders(JSON.parse(stored)).filter(
                 (p) => !isKnownProvider(p),
             )
         }
@@ -103,6 +120,9 @@ export interface UseModelConfigReturn {
 
     // Actions
     setSelectedModelId: (modelId: string | undefined) => void
+    /** Load the server's models again: a selected one that is gone gives
+     * way to the default */
+    reloadServerModels: () => void
     addProvider: (provider: ProviderName) => ProviderConfig
     updateProvider: (
         providerId: string,
@@ -239,6 +259,7 @@ export function useModelConfig(): UseModelConfigReturn {
 
     const addProvider = useCallback(
         (provider: ProviderName): ProviderConfig => {
+            noteAction("add provider")
             const newProvider = createProviderConfig(provider)
             setConfig((prev) => ({
                 ...prev,
@@ -263,6 +284,7 @@ export function useModelConfig(): UseModelConfigReturn {
 
     const deleteProvider = useCallback(
         (providerId: string) => {
+            noteAction("delete provider")
             setConfig((prev) => {
                 const provider = prev.providers.find((p) => p.id === providerId)
                 const modelIds = provider?.models.map((m) => m.id) || []
@@ -359,6 +381,7 @@ export function useModelConfig(): UseModelConfigReturn {
         models,
         selectedModelId: config.selectedModelId,
         setSelectedModelId,
+        reloadServerModels: loadServerModels,
         addProvider,
         updateProvider,
         deleteProvider,

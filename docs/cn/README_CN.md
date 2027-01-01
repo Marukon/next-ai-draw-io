@@ -4,7 +4,7 @@
 
 **和 AI 对话，画出并修改 draw.io 图表。**
 
-[English](../../README.md) | 中文 | [日本語](../ja/README_JA.md)
+[English](../../README.md) | 中文 | [日本語](../ja/README_JA.md) | [العربية](../ar/README_AR.md)
 
 [![TrendShift](https://trendshift.io/api/badge/repositories/15449)](https://next-ai-drawio.jiang.jp/)
 
@@ -41,6 +41,10 @@ https://github.com/user-attachments/assets/66b9f12f-219f-4d62-acc0-0725e6850eec
 -   支持 24 家模型服务商，可以在浏览器里填自己的 API Key，Key 只保存在本地
 -   支持推理的模型会显示思考过程
 -   深色模式；界面有英文、简体中文、繁体中文、日文
+
+### 用文字生成 AWS 架构图
+
+用文字描述你的系统，Next AI Draw.io 就用 AWS 官方图标画出架构图。它免费、开源，画出来的是普通的 draw.io 文件，可以手动修改，也可以导出为 `.drawio`、`.png` 或 `.svg`。它还能照着截图或 PDF 重画，也能通过 MCP 服务器读取你的 Terraform、CDK、CloudFormation 文件，画出其中定义的架构。详见[用文字生成 AWS 架构图](https://next-ai-drawio.jiang.jp/zh/docs/aws-architecture)。
 
 ## 示例
 
@@ -142,9 +146,21 @@ claude mcp add --scope user drawio -- npx @next-ai-drawio/mcp-server@latest
 
 Codex、VS Code、Cursor 等客户端的配置、全部工具，以及和其他 draw.io MCP 服务器的对比，见 [MCP 服务器页面](https://next-ai-drawio.jiang.jp/zh/mcp)。
 
+### 为什么 Next AI Draw.io 比 draw.io 官方的 MCP 服务器更好
+
+AI 画完图你还要接着改，就用 Next AI Draw.io。你和 AI 用同一块画布，你选中什么、改了什么，AI 都看得到。
+
+| 你做的事 | draw.io 官方的 MCP 服务器和插件 | Next AI Draw.io |
+|---|---|---|
+| 选中两个图形，说“把这两个改成红色” | AI 不知道是哪两个 | **AI 直接改这两个** |
+| 自己动手改了图 | 先保存成文件，AI 才看得到 | **AI 修改前先读画布** |
+| 想知道 AI 改了哪里 | 图上没有标记 | **改动被框出来** |
+| 想撤回 AI 的修改 | 让 AI 重新改一遍 | **按 Ctrl+Z** |
+| 想看着 AI 画 | 画完才打开 | **边画边看** |
+
 ### 和 draw.io 自带的 AI 有什么不同
 
-draw.io 自带 Generate 工具（Arrange > Insert > Generate）。它在 draw.io 里运行，可以用免费的托管模型，也可以填自己的 API key；把图、页面或选中的图形附加到对话里，它就能修改。Next AI Draw.io 每条消息都会带上当前画布，包括你手动做的修改；AI 的每次修改都是一个可以对比或恢复的版本；支持 25 家模型服务商，包括通过 Ollama 使用本地模型，在演示站、桌面应用和自己的服务器上都能用。
+draw.io 自带 Generate 工具（Arrange > Insert > Generate）。它在 draw.io 里运行，可以用免费的托管模型，也可以填自己的 API key；把图、页面或选中的图形附加到对话里，它就能修改。Next AI Draw.io 每条消息都会带上当前画布，包括你手动做的修改；AI 的每次修改都是一个可以对比或恢复的版本；支持 24 家模型服务商，包括通过 Ollama 使用本地模型，在演示站、桌面应用和自己的服务器上都能用。
 
 ## 自己部署
 
@@ -172,7 +188,7 @@ npm run dev
 
 ### 模型与服务商
 
-支持 AWS Bedrock（默认）、OpenAI、Anthropic、Google AI、Google Vertex AI、Azure OpenAI、Ollama、OpenRouter、AIHubMix、DeepSeek、SiliconFlow、SGLang、Vercel AI Gateway、腾讯云 EdgeOne、字节跳动豆包、ModelScope、智谱 GLM、通义千问、七牛云、Kimi、MiniMax、Novita、小米 MiMo、Atlas Cloud，以及一个可填任意地址的 OpenAI 兼容预设（vLLM、LM Studio、网关），共 25 家。各家的环境变量和注意事项见[服务商配置指南](./ai-providers.md)。
+支持 AWS Bedrock（默认）、OpenAI、Anthropic、Google AI、Google Vertex AI、Azure OpenAI、Ollama、OpenRouter、AIHubMix、DeepSeek、SiliconFlow、SGLang、Vercel AI Gateway、腾讯云 EdgeOne、字节跳动豆包、ModelScope、智谱 GLM、通义千问、七牛云、Kimi、MiniMax、Novita、小米 MiMo，以及一个可填任意地址的 OpenAI 兼容预设（vLLM、LM Studio、网关），共 24 家。各家的环境变量和注意事项见[服务商配置指南](./ai-providers.md)。
 
 **选哪个模型**：这项任务要生成格式严格的长文本（draw.io XML），请选能力较强的模型，小模型容易画出错误的图。
 

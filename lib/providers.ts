@@ -10,7 +10,7 @@ import type { Locale } from "@/lib/i18n/config"
 
 /** Which AI SDK factory createModel() calls */
 export type Sdk =
-    | "openai" // @ai-sdk/openai: Responses API, Chat Completions behind a configured URL
+    | "openai" // @ai-sdk/openai: Responses API, Chat Completions behind a URL other than OpenAI's
     | "openai-compatible" // @ai-sdk/openai-compatible plus <think> tag extraction
     | "deepseek" // @ai-sdk/deepseek: reasoning_content round trip (deepseek, kimi, mimo)
     | "doubao" // deepseek for DeepSeek and Kimi model ids, openai-compatible otherwise
@@ -224,6 +224,7 @@ const defs = {
         // The Anthropic-compatible API
         models: [
             "MiniMax-M3.1-Flash",
+            "MiniMax-M4",
             "MiniMax-M3",
             "MiniMax-M2.7",
             "MiniMax-M2.7-highspeed",
@@ -303,17 +304,6 @@ const defs = {
         defaultBaseUrl: "https://api.novita.ai/openai",
         apiKeyUrl: "https://novita.ai/dashboard/key",
         modelList: "openai",
-    },
-    atlascloud: {
-        label: "Atlas Cloud",
-        sdk: "openai-compatible",
-        credential: "apiKey",
-        group: "aggregators",
-        envPrefix: "ATLASCLOUD",
-        defaultBaseUrl: "https://api.atlascloud.ai/v1",
-        apiKeyUrl: "https://www.atlascloud.ai/console/api-keys",
-        modelList: "openai",
-        logo: "openai",
     },
     qiniu: {
         label: "Qiniu",

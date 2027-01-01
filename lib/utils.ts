@@ -1,6 +1,7 @@
 import { type ClassValue, clsx } from "clsx"
 import { twMerge } from "tailwind-merge"
 import { pageElement } from "@/lib/diagram-pages"
+import { findCells } from "@/packages/mcp-server/src/cell-blocks.ts"
 import {
     decompressPageContent,
     extractSvgEmbeddedXml,
@@ -47,14 +48,9 @@ export { isMxCellXmlComplete } from "@/packages/mcp-server/src/new-diagram.ts"
 export function extractCompleteMxCells(xml: string | undefined | null): string {
     if (!xml) return ""
 
-    // Match self-closing <mxCell ... /> or <mxCell ...>...</mxCell>, in document order.
-    // The lazy [^>]*? tries "/>" first, so a self-closing cell never swallows
-    // the following cells up to the next </mxCell>.
-    // Quoted values may hold ">", so the tag ends at the first ">" outside them
-    const cellPattern =
-        /<mxCell\b(?:[^<>"']|"[^"]*"|'[^']*')*?(?:\/>|>[\s\S]*?<\/mxCell>)/g
-
-    return (xml.match(cellPattern) || []).join("\n")
+    return findCells(xml)
+        .map(({ start, end }) => xml.slice(start, end))
+        .join("\n")
 }
 
 /**
@@ -73,7 +69,7 @@ export function formatXML(xml: string, indent: string = "  "): string {
     // Split on tags
     const tags = xml.split(/(?=<)|(?<=>)/g).filter(Boolean)
 
-    tags.forEach((node) => {
+    tags.forEach((node, index) => {
         if (node.match(/^<\/\w/)) {
             // Closing tag - decrease indent
             pad = Math.max(0, pad - 1)
@@ -82,7 +78,7 @@ export function formatXML(xml: string, indent: string = "  "): string {
             // Opening tag
             formatted += indent.repeat(pad) + node
             // Only add newline if next item is a tag
-            const nextIndex = tags.indexOf(node) + 1
+            const nextIndex = index + 1
             if (nextIndex < tags.length && tags[nextIndex].startsWith("<")) {
                 formatted += "\n"
                 pad++

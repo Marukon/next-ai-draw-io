@@ -126,6 +126,24 @@ describe("useModelConfig server model selection", () => {
         expect(result.current.models.map((m) => m.id)).toContain("m1")
     })
 
+    it("skips a saved provider without a list of models", async () => {
+        // The page crashed on every load ("models is not iterable"), so
+        // the settings could not be opened to repair it
+        storeConfig({
+            ...USER_CONFIG,
+            providers: [
+                ...USER_CONFIG.providers,
+                { id: "p9", provider: "openai", apiKey: "k", models: null },
+            ],
+            selectedModelId: "m1",
+        } as any)
+        const { result } = await renderLoaded()
+        expect(result.current.config.providers.map((p) => p.id)).toEqual(["p1"])
+        expect(result.current.models.map((m) => m.id)).toContain("m1")
+        // Sending reads the stored config too
+        expect(getSelectedAIConfig().aiModel).toBe("gpt-4o")
+    })
+
     it("keeps an unknown provider and its key in storage", async () => {
         // The version that saved it may be opened again (an older desktop
         // build, another tab): the provider must still be there
@@ -160,6 +178,47 @@ describe("useModelConfig server model selection", () => {
         expect(getSelectedAIConfig()).toMatchObject({
             aiProvider: "openai",
             aiModel: "gpt-4o",
+        })
+    })
+
+    it("turns a saved Atlas Cloud provider into an OpenAI-compatible one", async () => {
+        storeConfig({
+            ...USER_CONFIG,
+            providers: [
+                ...USER_CONFIG.providers,
+                {
+                    id: "p9",
+                    provider: "atlascloud" as any,
+                    apiKey: "k9",
+                    models: [{ id: "m9", modelId: "qwen/qwen3.5-flash" }],
+                },
+            ],
+            selectedModelId: "m9",
+        })
+        const { result } = await renderLoaded()
+        const provider = {
+            id: "p9",
+            provider: "custom",
+            name: "Atlas Cloud",
+            baseUrl: "https://api.atlascloud.ai/v1",
+            apiKey: "k9",
+        }
+        expect(result.current.config.providers[1]).toMatchObject(provider)
+        expect(getSelectedAIConfig()).toMatchObject({
+            aiProvider: "custom",
+            aiBaseUrl: "https://api.atlascloud.ai/v1",
+            aiApiKey: "k9",
+            aiModel: "qwen/qwen3.5-flash",
+        })
+        // Saved once, not next to the old entry
+        act(() => result.current.setSelectedModelId("m1"))
+        await waitFor(() => {
+            const stored = JSON.parse(
+                localStorage.getItem(STORAGE_KEYS.modelConfigs) ?? "{}",
+            )
+            expect(stored.selectedModelId).toBe("m1")
+            expect(stored.providers).toHaveLength(2)
+            expect(stored.providers[1]).toMatchObject(provider)
         })
     })
 

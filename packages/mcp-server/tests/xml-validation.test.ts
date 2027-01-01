@@ -10,7 +10,10 @@
 import { describe, expect, it, vi } from "vitest"
 import { addPageToDoc, parseMxfile, serializeMxfile } from "../src/pages.ts"
 import { getXmlSyntaxError } from "../src/xml-syntax.ts"
-import { validateAndFixXml } from "../src/xml-validation.ts"
+import {
+    validateAndFixXml,
+    validateMxCellStructure,
+} from "../src/xml-validation.ts"
 
 /** Bare model with the root cells plus the given cells. */
 const model = (cells: string) =>
@@ -272,6 +275,102 @@ describe("validateAndFixXml strict checks", () => {
     })
 })
 
+describe("a closing tag left out inside one cell", () => {
+    const box = (id: string) =>
+        `<mxCell id="${id}" vertex="1" parent="1"><mxGeometry x="0" y="0" width="80" height="40" as="geometry"/></mxCell>`
+    const points = `<Array as="points"><mxPoint x="690" y="264"/><mxPoint x="690" y="360"/></Array>`
+    const edge = (id: string, geometry: string) =>
+        `<mxCell id="${id}" edge="1" parent="1" source="a" target="b">${geometry}</mxCell>`
+
+    it("is added in that cell: the drawing keeps its routing points", () => {
+        // As a model wrote it: </mxGeometry> missing in the second connector
+        const r = validateAndFixXml(
+            model(
+                box("a") +
+                    box("b") +
+                    edge(
+                        "e1",
+                        `<mxGeometry relative="1" as="geometry">${points}</mxGeometry>`,
+                    ) +
+                    edge(
+                        "e2",
+                        `<mxGeometry relative="1" as="geometry">${points}`,
+                    ) +
+                    box("c"),
+            ),
+        )
+        expect(r.valid).toBe(true)
+        expect(r.fixed).toContain(
+            edge(
+                "e2",
+                `<mxGeometry relative="1" as="geometry">${points}</mxGeometry>`,
+            ),
+        )
+        // The cells around it are as written
+        expect(r.fixed).toContain(box("c"))
+        expect(r.fixed?.match(/<Array as="points">/g)).toHaveLength(2)
+    })
+
+    it("closes the waypoints' <Array>, with or without </mxGeometry> after it", () => {
+        const open = `<Array as="points"><mxPoint x="690" y="264"/><mxPoint x="690" y="360"/>`
+        const whole = edge(
+            "e1",
+            `<mxGeometry relative="1" as="geometry">${points}</mxGeometry>`,
+        )
+        for (const geometry of [
+            `<mxGeometry relative="1" as="geometry">${open}</mxGeometry>`,
+            `<mxGeometry relative="1" as="geometry">${open}`,
+        ]) {
+            const r = validateAndFixXml(
+                model(box("a") + box("b") + edge("e1", geometry) + box("c")),
+            )
+            expect(r.valid).toBe(true)
+            // Both waypoints are still there
+            expect(r.fixed).toContain(whole + box("c"))
+            expect(r.fixes.join()).not.toContain("orphan")
+        }
+    })
+
+    it("closes a shape's geometry written without its slash", () => {
+        const open = `<mxGeometry x="40" y="40" width="80" height="40" as="geometry">`
+        const r = validateAndFixXml(
+            model(
+                box("a") +
+                    `<mxCell id="b" vertex="1" parent="1">${open}</mxCell>` +
+                    box("c"),
+            ),
+        )
+        expect(r.valid).toBe(true)
+        expect(r.fixed).toContain(`${open}</mxGeometry></mxCell>${box("c")}`)
+    })
+})
+
+describe("a control character in the model's XML", () => {
+    // As on the demo site: a style value that ends with ESC, US, DC2 or STX
+    it.each([27, 31, 18, 2])(
+        "is removed and named among the fixes (character %d)",
+        (code) => {
+            const cell = (end: string) =>
+                `<mxCell id="47" value="push" style="edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.5;${end}" edge="1" parent="1" source="a" target="b"><mxGeometry relative="1" as="geometry"/></mxCell>`
+            const r = validateAndFixXml(cell(String.fromCharCode(code)))
+            expect(r.valid).toBe(true)
+            expect(r.fixed).toBe(cell(""))
+            expect(r.fixes).toEqual([
+                "Removed control characters that XML does not allow",
+            ])
+        },
+    )
+
+    it("leaves tabs and line breaks where they are", () => {
+        // (the bare & makes the auto-fix run)
+        const cell = (amp: string) =>
+            `\n\t<mxCell id="2" value="R ${amp} D\tb" vertex="1" parent="1"/>\r\n`
+        const r = validateAndFixXml(model(cell("&")))
+        expect(r.fixes).toEqual(["Escaped unescaped & characters"])
+        expect(r.fixed).toBe(model(cell("&amp;")))
+    })
+})
+
 describe("text between tags", () => {
     // draw.io reads any text inside a page as compressed data, so the whole
     // page fails to open with an atob error
@@ -354,10 +453,113 @@ describe("attributes inside quoted values", () => {
         )
     })
 
+    it("are not ids: a label holding id='1' stays as written", () => {
+        // The root cell "1" and the text id='1' are not two cells
+        const sql = `<mxCell id="2" value="SELECT * FROM users WHERE id='1'" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell>`
+        expect(validateAndFixXml(model(sql))).toMatchObject({
+            valid: true,
+            fixed: null,
+        })
+        // Nor are two labels with the same text, or an empty one
+        const twice = `<mxCell id="2" value="id='42' or id=''" vertex="1" parent="1"/><mxCell id="3" value="id='42'" vertex="1" parent="1"/>`
+        expect(validateAndFixXml(model(twice)).fixed).toBeNull()
+    })
+
+    it("are not ids: the label text before a real id keeps the cell's edges", () => {
+        const cells = `<mxCell value="id='3'" id="2" vertex="1" parent="1"/><mxCell id="3" vertex="1" parent="1"/><mxCell id="4" edge="1" parent="1" source="2" target="3"/>`
+        expect(validateAndFixXml(model(cells)).fixed).toBeNull()
+    })
+
+    it("data attributes named Id, rack-id or vpc-id are not ids", () => {
+        const data = `<object id="2" label="Alice" Id="3" vpc-id="vpc-123"><mxCell vertex="1" parent="1"/></object><object id="3" label="Bob" Id="4" rack-id="1" vpc-id="vpc-123"><mxCell vertex="1" parent="1"/></object><mxCell id="4" edge="1" parent="1" source="2" target="3"/>`
+        expect(validateAndFixXml(model(data)).fixed).toBeNull()
+        // A real duplicate next to them is still renamed, and only it
+        const r = validateAndFixXml(
+            model(`${data}<mxCell id="4" vertex="1" parent="1"/>`),
+        )
+        expect(r.valid).toBe(true)
+        expect(r.fixes).toEqual([
+            "Renamed duplicate ids (the first cell keeps its id; edges still name it): 4 to 4_dup1",
+        ])
+        expect(r.fixed).toBe(
+            model(`${data}<mxCell id="4_dup1" vertex="1" parent="1"/>`),
+        )
+    })
+
+    it("a cell without an id gets one, the id='' in its label stays", () => {
+        const r = validateAndFixXml(
+            model(`<mxCell id="" value="WHERE id=''" vertex="1" parent="1"/>`),
+        )
+        expect(r.valid).toBe(true)
+        expect(r.fixed).toMatch(/<mxCell id="cell_\d+_1" value="WHERE id=''"/)
+    })
+
+    it("are still read after a comment with an apostrophe", () => {
+        const comment = "<!-- Bob's services -->"
+        const twice = validateAndFixXml(
+            model(
+                `<mxCell id="2" vertex="1" parent="1"/>${comment}<mxCell id="3" vertex="1" parent="1"/><mxCell id="3" vertex="1" parent="1"/>`,
+            ),
+        )
+        expect(twice.fixes).toEqual([
+            "Renamed duplicate ids (the first cell keeps its id; edges still name it): 3 to 3_dup1",
+        ])
+        expect(twice.fixed).toContain(`${comment}<mxCell id="3" vertex`)
+        const empty = validateAndFixXml(
+            model(`${comment}<mxCell id="" vertex="1" parent="1"/>`),
+        )
+        expect(empty.fixes).toEqual(["Generated 1 missing ID(s)"])
+    })
+
     it("leave two cells with an unbalanced quote their ids and parents", () => {
         const broken = `<mxCell id="4" style="rounded=1;fillColor="#dae8fc" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell><mxCell id="5" value="B" vertex="1" parent="1"><mxGeometry as="geometry"/></mxCell>`
         const r = validateAndFixXml(model(broken))
         expect(r.fixed).toContain(`id="5" value="B" vertex="1" parent="1"`)
         expect(r.fixed).toMatch(/id="4"[^>]*vertex="1" parent="1"/)
+    })
+})
+
+describe("quoted > and /> inside attribute values", () => {
+    it("does not delete valid </mxCell> tags when a label contains &lt;br/>", () => {
+        const xml = model(
+            `<mxCell id="2" value="Line 1&lt;br/>Line 2" vertex="1" parent="1"><mxGeometry x="0" y="0" width="120" height="60" as="geometry"/></mxCell>` +
+                `<mxCell id="3" value="R&D" vertex="1" parent="1"><mxGeometry x="200" y="0" width="120" height="60" as="geometry"/></mxCell>`,
+        )
+        const r = validateAndFixXml(xml)
+        expect(r.valid).toBe(true)
+        expect(r.fixed).toContain(`value="R&amp;D"`)
+        expect(r.fixed?.match(/<\/mxCell>/g)).toHaveLength(2)
+        expect(r.fixes.some((f) => f.includes("extra </mxCell>"))).toBe(false)
+    })
+
+    it("detects and removes duplicate structural attributes that appear after -> in a label", () => {
+        const xml = model(
+            `<mxCell id="2" value="Client -> Server" vertex="1" vertex="1" parent="1"><mxGeometry x="0" y="0" width="120" height="60" as="geometry"/></mxCell>`,
+        )
+        expect(validateMxCellStructure(xml)).toContain(
+            "Duplicate structural attribute",
+        )
+        const r = validateAndFixXml(xml)
+        expect(r.valid).toBe(true)
+        expect(r.fixed).not.toMatch(/vertex="1"\s+vertex="1"/)
+    })
+
+    it("removes foreign tags whose attribute values contain >", () => {
+        const xml = model(
+            `<note text="a > b"/><mxCell id="2" value="Box" vertex="1" parent="1"><mxGeometry x="0" y="0" width="120" height="60" as="geometry"/></mxCell>`,
+        )
+        const r = validateAndFixXml(xml)
+        expect(r.valid).toBe(true)
+        expect(r.fixed).not.toContain("<note")
+        expect(r.fixed).not.toContain('b"/>')
+    })
+
+    it("unwraps a CDATA section around a cell's geometry", () => {
+        const line = (id: string) =>
+            `<mxCell id="${id}" edge="1" parent="1"><![CDATA[<mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="10" y="${id}0"/></Array></mxGeometry>]]></mxCell>`
+        const r = validateAndFixXml(model(line("2") + line("3")))
+        expect(r.valid).toBe(true)
+        expect(r.fixed).not.toContain("CDATA")
+        expect(r.fixed?.match(/<\/mxGeometry>/g)).toHaveLength(2)
     })
 })

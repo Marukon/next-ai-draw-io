@@ -4,7 +4,7 @@
 
 **Draw and edit draw.io diagrams by chatting with an AI.**
 
-English | [中文](./docs/cn/README_CN.md) | [日本語](./docs/ja/README_JA.md)
+English | [中文](./docs/cn/README_CN.md) | [日本語](./docs/ja/README_JA.md) | [العربية](./docs/ar/README_AR.md)
 
 [![TrendShift](https://trendshift.io/api/badge/repositories/15449)](https://next-ai-drawio.jiang.jp/)
 
@@ -38,9 +38,13 @@ Available as a web app, a desktop app for Windows, macOS and Linux, and an MCP s
 
 **Use**
 
--   25 model providers, including an OpenAI-compatible preset for any other URL; enter your own API key in the browser and it stays on your machine
+-   24 model providers, including an OpenAI-compatible preset for any other URL; enter your own API key in the browser and it stays on your machine
 -   Models that reason show their thinking
 -   Dark mode; the interface is available in English, Simplified Chinese, Traditional Chinese and Japanese
+
+### AWS architecture diagrams from text
+
+Describe your system in plain text and Next AI Draw.io draws the AWS architecture diagram with the official AWS icons. It is free and open source, and the result is a normal draw.io file that you can edit by hand and export as `.drawio`, `.png` or `.svg`. It also redraws a screenshot or a PDF, and through the MCP server it reads your Terraform, CDK or CloudFormation files and draws what they define. See [AWS architecture diagrams from text](https://next-ai-drawio.jiang.jp/en/docs/aws-architecture).
 
 ## Examples
 
@@ -142,9 +146,21 @@ Then ask the AI for "a flowchart of user authentication with login, MFA and sess
 
 The [MCP server page](https://next-ai-drawio.jiang.jp/en/mcp) has the setup for Codex, VS Code, Cursor and other clients, every tool, and how it compares with other draw.io MCP servers.
 
+### Why Next AI Draw.io is better than draw.io's official MCP server
+
+If you keep changing a diagram after the AI has drawn it, use Next AI Draw.io. You and the AI share one canvas, so the AI sees what you select and what you change.
+
+| What you do | draw.io's official MCP server and plugin | Next AI Draw.io |
+|---|---|---|
+| Select two shapes and say "make these two red" | The AI does not know which two | **The AI changes those two** |
+| Change the diagram by hand | The AI sees it only after you save it to a file | **The AI reads the canvas before it edits** |
+| Want to know what the AI changed | Nothing on the diagram shows it | **The change is outlined** |
+| Want to take the AI's change back | Ask the AI to change it again | **Press Ctrl+Z** |
+| Want to watch the AI draw | It opens when it is done | **You watch it being drawn** |
+
 ### Compared with draw.io's built-in AI
 
-draw.io has its own Generate tool (Arrange > Insert > Generate). It runs inside draw.io on a free hosted model or your own API key, and it can change a diagram, page or selection that you attach to its chat. Next AI Draw.io sends the current canvas, including your hand edits, with every message, turns every AI change into a version you can compare or restore, and works with 25 providers, including local models through Ollama, on the demo site, in the desktop app or on your own server.
+draw.io has its own Generate tool (Arrange > Insert > Generate). It runs inside draw.io on a free hosted model or your own API key, and it can change a diagram, page or selection that you attach to its chat. Next AI Draw.io sends the current canvas, including your hand edits, with every message, turns every AI change into a version you can compare or restore, and works with 24 providers, including local models through Ollama, on the demo site, in the desktop app or on your own server.
 
 ## Self-host
 
@@ -172,7 +188,7 @@ Open [http://localhost:6002](http://localhost:6002).
 
 ### Models and providers
 
-25 providers are supported: AWS Bedrock (default), OpenAI, Anthropic, Google AI, Google Vertex AI, Azure OpenAI, Ollama, OpenRouter, AIHubMix, DeepSeek, SiliconFlow, SGLang, Vercel AI Gateway, Tencent EdgeOne, ByteDance Doubao, ModelScope, Zhipu GLM, Qwen, Qiniu, Kimi, MiniMax, Novita, Xiaomi MiMo, Atlas Cloud, and an OpenAI-compatible preset for any other URL (vLLM, LM Studio, a gateway). The environment variables and notes for each are in the [provider configuration guide](./docs/en/ai-providers.md).
+24 providers are supported: AWS Bedrock (default), OpenAI, Anthropic, Google AI, Google Vertex AI, Azure OpenAI, Ollama, OpenRouter, AIHubMix, DeepSeek, SiliconFlow, SGLang, Vercel AI Gateway, Tencent EdgeOne, ByteDance Doubao, ModelScope, Zhipu GLM, Qwen, Qiniu, Kimi, MiniMax, Novita, Xiaomi MiMo, and an OpenAI-compatible preset for any other URL (vLLM, LM Studio, a gateway). The environment variables and notes for each are in the [provider configuration guide](./docs/en/ai-providers.md).
 
 **Which model**: the task is to produce long text in a strict format (draw.io XML), so pick a capable model; small models tend to produce broken diagrams.
 

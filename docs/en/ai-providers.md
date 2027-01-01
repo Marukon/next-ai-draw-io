@@ -5,7 +5,7 @@ When you host Next AI Draw.io yourself, environment variables choose the AI prov
 ## Get started
 
 1. Copy `env.example` to `.env.local`.
-2. Set the API key of the provider you chose.
+2. Set the API key of the provider you chose. The template has the line `AI_PROVIDER=bedrock`: change it to the name of your provider, or delete the line so that the server detects the provider from your key.
 3. Set `AI_MODEL` to the model you want.
 4. Run `npm run dev`.
 
@@ -230,21 +230,6 @@ Optionally, set a custom endpoint. Without one, `https://api.novita.ai/openai` i
 NOVITA_BASE_URL=https://your-custom-endpoint
 ```
 
-### Atlas Cloud
-
-```bash
-ATLASCLOUD_API_KEY=your_api_key
-AI_MODEL=your_model_id
-```
-
-The app has no built-in model list for Atlas Cloud. In the Models tab of Settings, it loads the list from Atlas Cloud with your key.
-
-Optionally, set a custom endpoint. Without one, `https://api.atlascloud.ai/v1` is used:
-
-```bash
-ATLASCLOUD_BASE_URL=https://your-custom-endpoint
-```
-
 ### Qiniu (Qiniu Cloud)
 
 ```bash
@@ -297,7 +282,10 @@ Get your API key from the [Vercel AI Gateway dashboard](https://vercel.com/ai-ga
 
 ### Amazon Bedrock
 
+Bedrock signs in with AWS credentials. With no API key to detect, the server cannot pick this provider by itself, so set `AI_PROVIDER`:
+
 ```bash
+AI_PROVIDER=bedrock
 AWS_REGION=us-west-2
 AWS_ACCESS_KEY_ID=your_access_key_id
 AWS_SECRET_ACCESS_KEY=your_secret_access_key
@@ -347,7 +335,7 @@ Optionally, set the reasoning options:
 
 ```bash
 AZURE_REASONING_EFFORT=low      # Optional: low, medium, high
-AZURE_REASONING_SUMMARY=detailed  # Optional: none, brief, detailed
+AZURE_REASONING_SUMMARY=detailed  # Optional: auto, concise, detailed
 ```
 
 ### EdgeOne Pages (Tencent Cloud)
@@ -406,7 +394,7 @@ If you set the API key of only one provider, the server detects that provider an
 If you set API keys for several providers, you must set `AI_PROVIDER`:
 
 ```bash
-AI_PROVIDER=google  # or: openai, anthropic, google, vertexai, azure, bedrock, ollama, openrouter, aihubmix, deepseek, siliconflow, sglang, gateway, edgeone, doubao, modelscope, glm, qwen, qiniu, kimi, minimax, novita, mimo, atlascloud, custom
+AI_PROVIDER=google  # or: openai, anthropic, google, vertexai, azure, bedrock, ollama, openrouter, aihubmix, deepseek, siliconflow, sglang, gateway, edgeone, doubao, modelscope, glm, qwen, qiniu, kimi, minimax, novita, mimo, custom
 ```
 
 ## Offer several models to all users
@@ -539,4 +527,4 @@ The settings screen, the connection test, the chat route and the admin panel all
 3. Add a section for it to this page in `docs/en`, `docs/cn`, `docs/tw` and `docs/ja`.
 4. Add it to the two lists at the top of `tests/unit/provider-matrix.test.ts` (`MATRIX_PROVIDERS` and `MATRIX_MODEL_IDS`). Then regenerate the behavior snapshot with `npx vitest run tests/unit/provider-matrix.test.ts -u`. The new rows belong to the new provider, and the existing rows must not change.
 5. Add it to `tests/unit/providers.test.ts` too. That file spells out the groups of the picker and the sets of providers that change what the server does (auto-detection, model lists without a key).
-6. Update the provider count in the three READMEs and the `AI_PROVIDER` list on this page.
+6. Update the provider count in the four READMEs and the `AI_PROVIDER` list on this page.

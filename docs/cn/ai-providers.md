@@ -5,7 +5,7 @@
 ## 快速开始
 
 1. 将 `env.example` 复制为 `.env.local`。
-2. 设置所选服务商的 API Key。
+2. 设置所选服务商的 API Key。模板里有一行 `AI_PROVIDER=bedrock`：使用其他服务商时，把它改成该服务商的名字，或者删掉这一行，让服务端按 Key 自动检测。
 3. 把 `AI_MODEL` 设为您想用的模型。
 4. 运行 `npm run dev`。
 
@@ -230,21 +230,6 @@ AI_MODEL=deepseek/deepseek-v4-pro
 NOVITA_BASE_URL=https://your-custom-endpoint
 ```
 
-### Atlas Cloud
-
-```bash
-ATLASCLOUD_API_KEY=your_api_key
-AI_MODEL=your_model_id
-```
-
-应用没有内置 Atlas Cloud 的模型列表。在“设置”的“模型”标签页里，应用会用您的 Key 从 Atlas Cloud 读取模型列表。
-
-也可以设置自定义端点。不设置时使用 `https://api.atlascloud.ai/v1`：
-
-```bash
-ATLASCLOUD_BASE_URL=https://your-custom-endpoint
-```
-
 ### Qiniu（七牛云）
 
 ```bash
@@ -297,7 +282,10 @@ AI_MODEL=openai/gpt-4o
 
 ### Amazon Bedrock
 
+Bedrock 用 AWS 凭证登录。因为没有 API Key 可供检测，服务端无法自动选中这家服务商，请设置 `AI_PROVIDER`：
+
 ```bash
+AI_PROVIDER=bedrock
 AWS_REGION=us-west-2
 AWS_ACCESS_KEY_ID=your_access_key_id
 AWS_SECRET_ACCESS_KEY=your_secret_access_key
@@ -347,7 +335,7 @@ AI_MODEL=your-deployment-name
 
 ```bash
 AZURE_REASONING_EFFORT=low      # 可选：low, medium, high
-AZURE_REASONING_SUMMARY=detailed  # 可选：none, brief, detailed
+AZURE_REASONING_SUMMARY=detailed  # 可选：auto, concise, detailed
 ```
 
 ### EdgeOne Pages（腾讯云）
@@ -406,7 +394,7 @@ AI_MODEL=your_model_id
 如果您设置了多家服务商的 API Key，就必须设置 `AI_PROVIDER`：
 
 ```bash
-AI_PROVIDER=google  # 或：openai, anthropic, google, vertexai, azure, bedrock, ollama, openrouter, aihubmix, deepseek, siliconflow, sglang, gateway, edgeone, doubao, modelscope, glm, qwen, qiniu, kimi, minimax, novita, mimo, atlascloud, custom
+AI_PROVIDER=google  # 或：openai, anthropic, google, vertexai, azure, bedrock, ollama, openrouter, aihubmix, deepseek, siliconflow, sglang, gateway, edgeone, doubao, modelscope, glm, qwen, qiniu, kimi, minimax, novita, mimo, custom
 ```
 
 ## 为所有用户提供多个模型
@@ -539,4 +527,4 @@ TEMPERATURE=0  # 输出更具确定性（推荐用于图表）
 3. 在 `docs/en`、`docs/cn`、`docs/tw` 和 `docs/ja` 的本页里各加一节说明。
 4. 把它加进 `tests/unit/provider-matrix.test.ts` 开头的两个清单（`MATRIX_PROVIDERS` 和 `MATRIX_MODEL_IDS`）。然后用 `npx vitest run tests/unit/provider-matrix.test.ts -u` 重新生成行为快照。新增的行都属于这家服务商，已有的行不能变。
 5. 也把它加进 `tests/unit/providers.test.ts`。这个文件写明了选择器的分组，以及会改变服务端行为的服务商集合（自动检测、只接受一条 system 消息）。
-6. 更新三份 README 里的服务商数量，以及本页的 `AI_PROVIDER` 可选值清单。
+6. 更新四份 README 里的服务商数量，以及本页的 `AI_PROVIDER` 可选值清单。

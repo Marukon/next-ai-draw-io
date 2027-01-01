@@ -4,7 +4,7 @@
 
 **AI とチャットしながら draw.io のダイアグラムを描き、直す。**
 
-[English](../../README.md) | [中文](../cn/README_CN.md) | 日本語
+[English](../../README.md) | [中文](../cn/README_CN.md) | 日本語 | [العربية](../ar/README_AR.md)
 
 [![TrendShift](https://trendshift.io/api/badge/repositories/15449)](https://next-ai-drawio.jiang.jp/)
 
@@ -41,6 +41,10 @@ Web アプリ、Windows / macOS / Linux 向けデスクトップアプリ、そ�
 -   24 のモデルプロバイダーに対応。自分の API キーをブラウザに入力でき、キーは端末内にだけ保存される
 -   推論するモデルは思考過程を表示
 -   ダークモード。UI は英語、簡体字中国語、繁体字中国語、日本語に対応
+
+### テキストから AWS 構成図を作る
+
+システムを文章で説明すると、Next AI Draw.io が AWS 公式アイコンで構成図を描きます。無料のオープンソースで、できあがるのは普通の draw.io ファイルです。手で直すことも、`.drawio`、`.png`、`.svg` で書き出すこともできます。スクリーンショットや PDF から描き直すことも、MCP サーバー経由で Terraform、CDK、CloudFormation のファイルを読んで構成を図にすることもできます。詳しくは[テキストから AWS 構成図を作る](https://next-ai-drawio.jiang.jp/ja/docs/aws-architecture)をご覧ください。
 
 ## 例
 
@@ -142,9 +146,21 @@ Claude Code のコミュニティプラグインマーケットプレイスに�
 
 Codex、VS Code、Cursor などの設定、すべてのツール、ほかの draw.io MCP サーバーとの比較は、[MCP サーバーのページ](https://next-ai-drawio.jiang.jp/ja/mcp)を参照してください。
 
+### Next AI Draw.io が draw.io 公式の MCP サーバーより優れている理由
+
+AI が描いた図をそのあとも直していくなら、Next AI Draw.io を使ってください。あなたと AI が同じキャンバスを使うので、何を選択し、何を変えたかが AI に見えます。
+
+| あなたの操作 | draw.io 公式の MCP サーバーとプラグイン | Next AI Draw.io |
+|---|---|---|
+| 図形を 2 つ選択して「この 2 つを赤にして」と言う | AI にはどの 2 つか分からない | **AI がその 2 つを変更する** |
+| 自分の手で図を直した | ファイルに保存すると AI に見える | **AI は編集の前にキャンバスを読む** |
+| AI がどこを変えたか知りたい | 図の上に印は付かない | **変更箇所が枠で示される** |
+| AI の変更を取り消したい | AI にもう一度直してもらう | **Ctrl+Z を押す** |
+| AI が描くところを見たい | 描き終わってから開く | **描いている途中も見える** |
+
 ### draw.io 標準の AI との違い
 
-draw.io には Generate ツール（Arrange > Insert > Generate）があります。draw.io の中で無料のホスト型モデルか自分の API キーで動き、チャットに添付したダイアグラム、ページ、選択中の図形を変更できます。Next AI Draw.io はメッセージごとに、手作業の変更も含めた現在のキャンバスを送ります。AI の変更はすべてバージョンになり、比較や復元ができます。Ollama のローカルモデルを含む 25 のプロバイダーに対応し、デモサイト、デスクトップアプリ、自分のサーバーのどれでも使えます。
+draw.io には Generate ツール（Arrange > Insert > Generate）があります。draw.io の中で無料のホスト型モデルか自分の API キーで動き、チャットに添付したダイアグラム、ページ、選択中の図形を変更できます。Next AI Draw.io はメッセージごとに、手作業の変更も含めた現在のキャンバスを送ります。AI の変更はすべてバージョンになり、比較や復元ができます。Ollama のローカルモデルを含む 24 のプロバイダーに対応し、デモサイト、デスクトップアプリ、自分のサーバーのどれでも使えます。
 
 ## 自分でホストする
 
@@ -172,7 +188,7 @@ npm run dev
 
 ### モデルとプロバイダー
 
-AWS Bedrock（既定）、OpenAI、Anthropic、Google AI、Google Vertex AI、Azure OpenAI、Ollama、OpenRouter、AIHubMix、DeepSeek、SiliconFlow、SGLang、Vercel AI Gateway、Tencent EdgeOne、ByteDance Doubao、ModelScope、Zhipu GLM、Qwen、Qiniu、Kimi、MiniMax、Novita、Xiaomi MiMo、Atlas Cloud、および任意の URL を使える OpenAI 互換プリセット（vLLM、LM Studio、ゲートウェイ）の 25 プロバイダーに対応しています。各プロバイダーの環境変数と注意点は[プロバイダー設定ガイド](./ai-providers.md)にあります。
+AWS Bedrock（既定）、OpenAI、Anthropic、Google AI、Google Vertex AI、Azure OpenAI、Ollama、OpenRouter、AIHubMix、DeepSeek、SiliconFlow、SGLang、Vercel AI Gateway、Tencent EdgeOne、ByteDance Doubao、ModelScope、Zhipu GLM、Qwen、Qiniu、Kimi、MiniMax、Novita、Xiaomi MiMo、および任意の URL を使える OpenAI 互換プリセット（vLLM、LM Studio、ゲートウェイ）の 24 プロバイダーに対応しています。各プロバイダーの環境変数と注意点は[プロバイダー設定ガイド](./ai-providers.md)にあります。
 
 **どのモデルを選ぶか**：厳密な形式の長いテキスト（draw.io の XML）を生成するタスクなので、能力の高いモデルを選んでください。小さなモデルは壊れた図を出しがちです。
 

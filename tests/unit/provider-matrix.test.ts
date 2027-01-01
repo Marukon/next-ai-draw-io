@@ -155,7 +155,6 @@ const MATRIX_PROVIDERS: ProviderName[] = [
     "minimax",
     "novita",
     "mimo",
-    "atlascloud",
     "custom",
 ]
 
@@ -184,7 +183,6 @@ const MATRIX_MODEL_IDS: Record<ProviderName, string> = {
     minimax: "MiniMax-M3",
     novita: "minimax/minimax-m3",
     mimo: "mimo-v2.5-pro",
-    atlascloud: "qwen/qwen3.5-flash",
     custom: "test-model",
 }
 
@@ -483,7 +481,7 @@ describe("provider behavior snapshot", () => {
     })
 
     it("matches the recorded behavior", async () => {
-        // The matrix: 25 providers, 22 shapes, 9 environments
+        // The matrix: 24 providers, 22 shapes, 9 environments
         for (const provider of MATRIX_PROVIDERS) {
             await matrix(provider, MATRIX_MODEL_IDS[provider])
         }
@@ -559,10 +557,13 @@ describe("provider behavior snapshot", () => {
             modelId: "gpt-4o",
             apiKeyEnv: ["KEY_A", "KEY_B", "KEY_C"],
         }
+        // The Responses model comes wrapped (store off)
+        const keyOf = () =>
+            (getAIModel(overrides).model as any).wrapped.options.apiKey
         vi.mocked(Math.random).mockReturnValue(0)
-        expect((getAIModel(overrides).model as any).options.apiKey).toBe("a")
+        expect(keyOf()).toBe("a")
         vi.mocked(Math.random).mockReturnValue(0.999)
-        expect((getAIModel(overrides).model as any).options.apiKey).toBe("c")
+        expect(keyOf()).toBe("c")
         vi.mocked(Math.random).mockReturnValue(0)
         // None set: the server credential check refuses before any fallback
         setEnv({ OPENAI_API_KEY: "default-key" })
